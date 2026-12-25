@@ -97,12 +97,21 @@ async function loadPresetMeta(id) {
   return presetMeta.get(id);
 }
 
+const presetStreets = new Map();
+
+/** Starts downloading a preset's streets, for the next loadPreset to use. */
+function fetchPreset(id) {
+  const job = Promise.all([loadPresetMeta(id), fetchBytes(dataPath(`${id}.tmpo`))]);
+  job.catch(() => {}); // loadPreset reports it
+  presetStreets.set(id, job);
+  return job;
+}
+
 async function loadPreset(id) {
   setStatus(`Loading the ${PRESETS.find((p) => p.id === id)?.name || id} streets`);
-  const [meta, buf] = await Promise.all([
-    loadPresetMeta(id),
-    fetchBytes(dataPath(`${id}.tmpo`)),
-  ]);
+  const job = presetStreets.get(id) || fetchPreset(id);
+  presetStreets.delete(id);
+  const [meta, buf] = await job;
   const graph = await decodeGraph(buf);
   setCity({ id, name: meta.name, outline: meta.outline, defaults: meta.friends }, graph);
 }
@@ -1651,8 +1660,11 @@ async function start() {
   }
   showCoverage();
   setStatus('Loading');
-  await loadFonts();
   const hash = readHash();
+  // the streets are the big download: get them moving while the fonts load
+  if (!hash.friends) fetchPreset('tokyo');
+  else if (PRESETS.some((p) => p.id === hash.area)) fetchPreset(hash.area);
+  await loadFonts();
   if (!hash.friends) return loadExample();
 
   setFriends(hash.friends);
