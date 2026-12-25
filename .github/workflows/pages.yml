@@ -5,6 +5,10 @@ name: Deploy to GitHub Pages
 
 on:
   push:
+    # Only the default branch deploys, see "if" below. A run for another branch does nothing
+    # itself, but it would cancel a deploy that is still busy (concurrency).
+    # "main" is here so that renaming the default branch to main does not stop the deploys.
+    branches: [claude/nice-johnson-8ifx5h, main]
   workflow_dispatch:
 
 permissions:

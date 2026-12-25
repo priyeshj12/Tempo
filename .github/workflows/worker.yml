@@ -6,6 +6,8 @@ name: Deploy the places proxy
 
 on:
   push:
+    # Only the default branch deploys, see "if" below. "main" is here for when it gets renamed.
+    branches: [claude/nice-johnson-8ifx5h, main]
     paths:
       - 'worker/**'
       - '.github/workflows/worker.yml'
